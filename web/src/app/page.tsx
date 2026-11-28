@@ -3,11 +3,12 @@ import { useState } from "react";
 import PersonaCard from "@/components/PersonaCard";
 import SwotGrid from "@/components/SwotGrid";
 import TaglineList from "@/components/TaglineList";
+import type { Insights } from "@/lib/insights";
 
 export default function Home() {
   const [brand, setBrand] = useState("");
   const [product, setProduct] = useState("");
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<Insights | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 

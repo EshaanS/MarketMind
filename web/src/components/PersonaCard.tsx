@@ -1,4 +1,6 @@
-export default function PersonaCard({ personas }: { personas: any[] }) {
+import type { Persona } from "@/lib/insights";
+
+export default function PersonaCard({ personas }: { personas: Persona[] }) {
   return (
     <div>
       <h2 className="text-2xl font-bold text-gray-800 mb-4">Consumer Personas</h2>

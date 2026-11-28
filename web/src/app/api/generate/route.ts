@@ -70,9 +70,10 @@ export async function POST(req: Request) {
     const data = JSON.parse(cleanText);
 
     return NextResponse.json(data);
-  } catch (error: any) {
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     console.error("Full error:", error);
-    console.error("Error message:", error.message);
-    return NextResponse.json({ error: "Generation failed", details: error.message }, { status: 500 });
+    console.error("Error message:", message);
+    return NextResponse.json({ error: "Generation failed", details: message }, { status: 500 });
   }
 }

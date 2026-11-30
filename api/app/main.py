@@ -1,3 +1,6 @@
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI
@@ -7,10 +10,21 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
+from app.config import get_settings, settings_warnings
 from app.db import get_db
 
-app = FastAPI(title="MarketMind API")
+# Uvicorn configures this logger, so messages appear in its console output.
+logger = logging.getLogger("uvicorn.error")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    for warning in settings_warnings(get_settings()):
+        logger.warning(warning)
+    yield
+
+
+app = FastAPI(title="MarketMind API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

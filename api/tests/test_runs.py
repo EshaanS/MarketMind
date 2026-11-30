@@ -38,7 +38,7 @@ def fake_llm():
 def ids(client):
     brief = client.post("/briefs", json=factories.brief()).json()
     version = client.post(
-        "/prompt-versions", json=factories.prompt_version(model="gemini-2.5-flash-lite")
+        "/prompt-versions", json=factories.prompt_version(model="gemini-3.5-flash-lite")
     ).json()
     return {"brief_id": brief["id"], "prompt_version_id": version["id"]}
 
@@ -106,7 +106,7 @@ def test_prompt_is_rendered_from_the_brief_and_version(client, fake_llm, ids):
     stream_events(client, ids)
     [call] = fake_llm.calls
     assert "Write ad copy for Nike: Pegasus 41 road running shoe." in call["prompt"]
-    assert call["model"] == "gemini-2.5-flash-lite"
+    assert call["model"] == "gemini-3.5-flash-lite"
     assert call["temperature"] == 0.5
 
 

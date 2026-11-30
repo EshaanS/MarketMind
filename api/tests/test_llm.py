@@ -1,4 +1,5 @@
 import asyncio
+from datetime import date
 from decimal import Decimal
 
 import pytest
@@ -16,13 +17,19 @@ def collect(client: FakeClient) -> list:
 
 
 def test_cost_uses_per_million_prices_and_ignores_models_prefix():
-    assert cost_usd("gemini-2.5-flash-lite", 1_000_000, 1_000_000) == Decimal("0.50")
-    assert cost_usd("models/gemini-2.5-flash-lite", 1000, 500) == Decimal("0.0003")
+    assert cost_usd("gemini-3.5-flash-lite", 1_000_000, 1_000_000) == Decimal("2.80")
+    assert cost_usd("models/gemini-3.5-flash-lite", 1000, 500) == Decimal("0.00155")
 
 
-def test_cost_is_none_for_unknown_model_or_missing_usage():
-    assert cost_usd("some-new-model", 10, 10) is None
-    assert cost_usd("gemini-2.5-flash", None, 10) is None
+def test_cost_uses_the_price_in_effect_on_the_day():
+    before = cost_usd("gemini-3.8-flash", 1_000_000, 1_000_000, on=date(2026, 12, 31))
+    after = cost_usd("gemini-3.8-flash", 1_000_000, 1_000_000, on=date(2027, 1, 1))
+    assert (before, after) == (Decimal("4.50"), Decimal("9.00"))
+
+
+def test_cost_is_none_for_unpriced_model_or_missing_usage():
+    assert cost_usd("gemini-2.5-flash-lite", 10, 10) is None  # not verified, so not priced
+    assert cost_usd("gemini-3.5-flash-lite", None, 10) is None
 
 
 def test_fake_client_streams_text_then_usage():

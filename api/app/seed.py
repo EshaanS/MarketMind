@@ -10,9 +10,13 @@ from sqlalchemy.orm import Session
 from app.db import SessionLocal
 from app.models import Brief, PromptVersion
 
-# TODO: confirm these IDs with the ListModels API once a working key is available.
+# Model IDs as returned by models.list on 2026-11-30.
+# Flash-Lite is the default for dev, arena and golden runs: it answered in ~2 s on the free
+# tier, while Flash returned 503 "high demand" after ~2 minutes. Flash is kept for one
+# comparison version.
 FLASH = "gemini-3.8-flash"
 FLASH_LITE = "gemini-3.5-flash-lite"
+DEFAULT_MODEL = FLASH_LITE
 
 OUTPUT_SHAPE = (
     '{"copy": {"headline": "...", "body": "...", "cta": "..."}, '
@@ -56,23 +60,23 @@ PROMPT_VERSIONS = [
     {
         "name": "v1-naive",
         "template": V1_NAIVE,
-        "model": FLASH,
+        "model": DEFAULT_MODEL,
         "temperature": 0.9,
         "notes": "Baseline in the style of the original v1 route. Brief pasted inline.",
     },
     {
         "name": "v2-guarded",
         "template": V2_GUARDED,
-        "model": FLASH,
+        "model": DEFAULT_MODEL,
         "temperature": 0.7,
         "notes": "Brief fenced off as data, explicit limits, terms and claim rules.",
     },
     {
-        "name": "v2-guarded-lite",
+        "name": "v2-guarded-flash",
         "template": V2_GUARDED,
-        "model": FLASH_LITE,
+        "model": FLASH,
         "temperature": 0.7,
-        "notes": "Same prompt as v2-guarded on the cheaper model.",
+        "notes": "Same prompt as v2-guarded on Flash, to compare models.",
     },
 ]
 

@@ -2,7 +2,6 @@
 
 import uuid
 from datetime import datetime
-from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator
@@ -91,7 +90,7 @@ class RunOut(BaseModel):
     raw_text: str
     tokens_in: int | None
     tokens_out: int | None
-    cost_usd: Decimal | None
+    cost_usd: float | None
     latency_ms: int | None
     error: str | None
     created_at: datetime

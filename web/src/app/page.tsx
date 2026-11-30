@@ -3,11 +3,13 @@ import { useState } from "react";
 import PersonaCard from "@/components/PersonaCard";
 import SwotGrid from "@/components/SwotGrid";
 import TaglineList from "@/components/TaglineList";
+import type { Insights } from "@/lib/insights";
+import ApiStatus from "@/components/ApiStatus";
 
 export default function Home() {
   const [brand, setBrand] = useState("");
   const [product, setProduct] = useState("");
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<Insights | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -28,7 +30,8 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-gray-50 p-8">
       <h1 className="text-4xl font-bold text-center text-gray-800 mb-2">MarketMind</h1>
-      <p className="text-center text-gray-500 mb-8">AI-Powered Consumer Insight Generator</p>
+      <p className="text-center text-gray-500 mb-2">AI-Powered Consumer Insight Generator</p>
+      <ApiStatus />
 
       <div className="max-w-2xl mx-auto bg-white rounded-xl shadow p-6 mb-8">
         <input className="w-full border rounded-lg p-3 mb-3 text-gray-700"

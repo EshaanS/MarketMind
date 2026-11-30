@@ -7,7 +7,8 @@
   2. docker compose up -d, then waits until Postgres accepts TCP connections.
   3. Creates api/.env and web/.env.local from their .example files if missing.
   4. Applies migrations (alembic upgrade head).
-  5. Opens the API and the web dev server in their own windows.
+  5. Opens the API and the web dev server in their own windows and waits until each
+     is listening; exits 1 and names the window to check if one doesn't come up.
      A service whose port is already in use is skipped, so re-running is safe.
 
   Written for Windows PowerShell 5.1 and PowerShell 7.
@@ -18,7 +19,8 @@
 [CmdletBinding()]
 param(
     [int]$DockerTimeoutSec = 180,
-    [int]$PostgresTimeoutSec = 60
+    [int]$PostgresTimeoutSec = 60,
+    [int]$ServerTimeoutSec = 90
 )
 
 $ErrorActionPreference = 'Stop'
@@ -82,7 +84,20 @@ function Copy-EnvIfMissing([string]$Example, [string]$Target) {
 function Start-DevWindow([string]$Title, [string]$Dir, [string]$Command) {
     $shell = (Get-Process -Id $PID).Path
     $inner = "`$Host.UI.RawUI.WindowTitle = '$Title'; Set-Location -LiteralPath '$Dir'; $Command"
-    Start-Process -FilePath $shell -WorkingDirectory $Dir -ArgumentList @('-NoExit', '-Command', $inner) | Out-Null
+    return Start-Process -FilePath $shell -WorkingDirectory $Dir -ArgumentList @('-NoExit', '-Command', $inner) -PassThru
+}
+
+# Waits for a process to listen on $Port. Checks the TCP listener table rather than
+# making an HTTP request: Windows PowerShell 5.1 resolves 'localhost' to ::1 first and
+# times out against servers that only bind 127.0.0.1.
+function Wait-ForListener([int]$Port, [System.Diagnostics.Process]$Window, [int]$TimeoutSec) {
+    $deadline = (Get-Date).AddSeconds($TimeoutSec)
+    while ((Get-Date) -lt $deadline) {
+        if (Get-PortOwner $Port) { return $true }
+        if ($Window.HasExited) { return $false }
+        Start-Sleep -Milliseconds 500
+    }
+    return $false
 }
 
 Push-Location $Root
@@ -140,23 +155,41 @@ try {
 
     # --- API and web -----------------------------------------------------------
     Write-Step 'Starting API and web'
-    $apiOwner = Get-PortOwner $ApiPort
-    if ($apiOwner) {
-        Write-Note "Port $ApiPort is already in use by $apiOwner. Skipping API."
-    } else {
-        Start-DevWindow 'MarketMind API' $ApiDir "uv run uvicorn app.main:app --reload --port $ApiPort"
-        Write-Note "API starting in a new window: http://localhost:$ApiPort/docs"
+    $services = @(
+        @{ Name = 'API'; Title = 'MarketMind API'; Dir = $ApiDir; Port = $ApiPort; Url = "http://localhost:$ApiPort/docs"
+           Command = "uv run uvicorn app.main:app --reload --port $ApiPort" },
+        @{ Name = 'Web'; Title = 'MarketMind web'; Dir = $WebDir; Port = $WebPort; Url = "http://localhost:$WebPort"
+           Command = 'npm run dev' }
+    )
+
+    $started = @()
+    foreach ($svc in $services) {
+        $owner = Get-PortOwner $svc.Port
+        if ($owner) {
+            Write-Note "Port $($svc.Port) is already in use by $owner. Skipping $($svc.Name)."
+        } else {
+            $svc.Window = Start-DevWindow $svc.Title $svc.Dir $svc.Command
+            $started += $svc
+        }
     }
 
-    $webOwner = Get-PortOwner $WebPort
-    if ($webOwner) {
-        Write-Note "Port $WebPort is already in use by $webOwner. Skipping web."
-    } else {
-        Start-DevWindow 'MarketMind web' $WebDir 'npm run dev'
-        Write-Note "Web starting in a new window: http://localhost:$WebPort"
+    $failed = @()
+    foreach ($svc in $started) {
+        Write-Note "Waiting for $($svc.Name) on port $($svc.Port)..."
+        if (Wait-ForListener $svc.Port $svc.Window $ServerTimeoutSec) {
+            Write-Note "$($svc.Name) is up: $($svc.Url)"
+        } else {
+            $failed += $svc
+            Write-Host "    $($svc.Name) did not start listening on port $($svc.Port) within ${ServerTimeoutSec}s." -ForegroundColor Red
+            Write-Host "    Check the '$($svc.Title)' window for the error." -ForegroundColor Red
+        }
     }
 
     Write-Host ''
+    if ($failed.Count -gt 0) {
+        Write-Host 'Dev stack started with errors (see above).' -ForegroundColor Red
+        exit 1
+    }
     Write-Host 'Dev stack is up. Close the API/web windows (or Ctrl+C in them) to stop them.' -ForegroundColor Green
     Write-Host 'Postgres keeps running; stop it with: docker compose stop' -ForegroundColor Green
 } finally {

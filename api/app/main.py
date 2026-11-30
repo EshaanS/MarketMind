@@ -10,8 +10,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.config import get_settings, settings_warnings
+from app.config import get_settings, settings_errors
 from app.db import get_db
+from app.routers import briefs, prompt_versions, runs
 
 # Uvicorn configures this logger, so messages appear in its console output.
 logger = logging.getLogger("uvicorn.error")
@@ -19,8 +20,11 @@ logger = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    for warning in settings_warnings(get_settings()):
-        logger.warning(warning)
+    errors = settings_errors(get_settings())
+    for error in errors:
+        logger.error(error)
+    if errors:
+        raise RuntimeError("Invalid configuration: " + " ".join(errors))
     yield
 
 
@@ -32,6 +36,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(briefs.router)
+app.include_router(prompt_versions.router)
+app.include_router(runs.router)
 
 
 @app.get("/health")

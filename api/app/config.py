@@ -24,16 +24,15 @@ class Settings(BaseSettings):
         return bool(key) and key != GEMINI_KEY_PLACEHOLDER
 
 
-def settings_warnings(settings: Settings) -> list[str]:
-    """Config problems worth flagging at startup that don't stop the API from running."""
-    warnings = []
-    # TODO(phase 1): make this a startup error once /runs calls Gemini.
+def settings_errors(settings: Settings) -> list[str]:
+    """Config problems that stop the API from starting."""
+    errors = []
     if not settings.has_gemini_key:
-        warnings.append(
+        errors.append(
             "GEMINI_API_KEY is missing or still the .env.example placeholder. "
-            "Generation will not work until it is set in api/.env."
+            "Set it in api/.env (get one at https://aistudio.google.com/apikey)."
         )
-    return warnings
+    return errors
 
 
 @lru_cache

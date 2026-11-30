@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings, settings_warnings
 from app.db import get_db
+from app.routers import briefs, prompt_versions
 
 # Uvicorn configures this logger, so messages appear in its console output.
 logger = logging.getLogger("uvicorn.error")
@@ -32,6 +33,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(briefs.router)
+app.include_router(prompt_versions.router)
 
 
 @app.get("/health")

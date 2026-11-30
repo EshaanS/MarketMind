@@ -40,6 +40,27 @@ cd web && npm install && cd ..
 
 ## Run it
 
+### One command (Windows)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\dev.ps1
+```
+
+[`scripts/dev.ps1`](scripts/dev.ps1) does the following:
+
+1. Starts Docker Desktop if the engine isn't running, and waits for it.
+2. Runs `docker compose up -d`, then waits until Postgres accepts connections.
+3. Creates `api/.env` and `web/.env.local` from the examples if they're missing.
+4. Runs `npm install` if needed, and applies migrations.
+5. Opens the API and the web dev server in two new windows.
+
+If port 8000 or 3000 is already in use, that service is skipped, so it's safe to re-run.
+Close those windows to stop the servers. Postgres keeps running until you run `docker compose stop`.
+
+`-ExecutionPolicy Bypass` applies only to this one run. It's needed because Windows blocks unsigned scripts by default.
+
+### Manually
+
 Three terminals, from the repo root:
 
 ```bash

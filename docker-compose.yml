@@ -11,7 +11,8 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U marketmind -d marketmind"]
+      # TCP, not the Unix socket: first-time init runs a socket-only temporary server.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U marketmind -d marketmind"]
       interval: 2s
       timeout: 3s
       retries: 15
